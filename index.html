@@ -1,0 +1,866 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>GhostRun</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+:root{
+  --bg:#090B1A;
+  --surface:#12172A;
+  --surface2:#1A2040;
+  --primary:#FF5B7F;
+  --secondary:#FF9A5A;
+  --cyan:#37D6FF;
+  --text:#F8FAFC;
+  --text2:#9AA5BE;
+  --text3:#5A6680;
+  --green:#4ADE80;
+  --red:#FF5B7F;
+  --border:rgba(255,255,255,0.08);
+  --grad:linear-gradient(135deg,#FF5B7F,#FF9A5A);
+  --grad2:linear-gradient(135deg,#FF5B7F,#c026d3);
+}
+html,body{height:100%;background:var(--bg);color:var(--text);font-family:'Space Grotesk',sans-serif;overflow:hidden}
+#app{width:100%;max-width:430px;height:100dvh;margin:0 auto;position:relative;overflow:hidden;background:var(--bg)}
+.screen{position:absolute;inset:0;overflow-y:auto;overflow-x:hidden;display:none;flex-direction:column;scrollbar-width:none}
+.screen::-webkit-scrollbar{display:none}
+.screen.active{display:flex}
+.screen-inner{flex:1;padding-bottom:90px}
+
+/* NAV */
+.nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:430px;background:rgba(9,11,26,0.95);backdrop-filter:blur(20px);border-top:1px solid var(--border);z-index:100;display:flex;align-items:center;justify-content:space-around;padding:10px 0 20px}
+.nav-btn{display:flex;flex-direction:column;align-items:center;gap:4px;background:none;border:none;color:var(--text3);cursor:pointer;padding:4px 16px;transition:color .2s;font-family:inherit}
+.nav-btn.active{color:var(--primary)}
+.nav-btn svg{width:22px;height:22px;stroke-width:1.8}
+.nav-btn span{font-size:10px;font-weight:500;letter-spacing:.5px}
+.nav-center{width:56px;height:56px;border-radius:50%;background:var(--grad);display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 0 20px rgba(255,91,127,0.4);border:none;margin-top:-20px;flex-shrink:0}
+.nav-center svg{width:26px;height:26px;fill:white;stroke:none}
+
+/* COMMON */
+.tag{display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:600;letter-spacing:.8px;text-transform:uppercase;padding:4px 10px;border-radius:20px}
+.tag-primary{background:rgba(255,91,127,0.15);color:var(--primary);border:1px solid rgba(255,91,127,0.3)}
+.tag-cyan{background:rgba(55,214,255,0.1);color:var(--cyan);border:1px solid rgba(55,214,255,0.25)}
+.tag-green{background:rgba(74,222,128,0.1);color:var(--green);border:1px solid rgba(74,222,128,0.25)}
+.tag-orange{background:rgba(255,154,90,0.15);color:var(--secondary);border:1px solid rgba(255,154,90,0.3)}
+.card{background:var(--surface);border-radius:16px;border:1px solid var(--border);padding:16px}
+.card-sm{background:var(--surface);border-radius:12px;border:1px solid var(--border);padding:12px}
+.btn-primary{width:100%;padding:16px;border-radius:14px;background:var(--grad);border:none;color:white;font-family:inherit;font-size:16px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:10px;letter-spacing:.3px;transition:opacity .2s,transform .15s}
+.btn-primary:active{opacity:.9;transform:scale(.98)}
+.btn-outline{width:100%;padding:14px;border-radius:14px;background:transparent;border:1px solid var(--border);color:var(--text2);font-family:inherit;font-size:14px;font-weight:500;cursor:pointer;letter-spacing:.3px}
+.metric-label{font-size:10px;font-weight:600;letter-spacing:1px;text-transform:uppercase;color:var(--text3);margin-bottom:4px}
+.metric-val{font-size:24px;font-weight:700;color:var(--text);font-family:'Space Mono',monospace}
+.metric-val-sm{font-size:16px;font-weight:700;color:var(--text);font-family:'Space Mono',monospace}
+.diff-dot{width:8px;height:8px;border-radius:50%;display:inline-block}
+
+/* SCREEN 1 - HOME */
+#s-home .topbar{display:flex;align-items:center;justify-content:space-between;padding:16px 20px 8px}
+#s-home .logo{display:flex;align-items:center;gap:8px}
+#s-home .logo-icon{width:38px;height:38px;border-radius:10px;background:var(--grad);display:flex;align-items:center;justify-content:center}
+#s-home .logo-icon svg{width:22px;height:22px;fill:white}
+#s-home .logo-text{font-size:20px;font-weight:700;letter-spacing:-0.5px}
+#s-home .logo-text span{color:var(--primary)}
+.topbar-right{display:flex;align-items:center;gap:12px}
+.notif-btn{position:relative;width:38px;height:38px;border-radius:50%;background:var(--surface);border:1px solid var(--border);display:flex;align-items:center;justify-content:center;cursor:pointer}
+.notif-btn svg{width:18px;height:18px;stroke:var(--text2)}
+.notif-dot{position:absolute;top:6px;right:6px;width:16px;height:16px;border-radius:50%;background:var(--primary);font-size:9px;font-weight:700;display:flex;align-items:center;justify-content:center;border:2px solid var(--bg)}
+.avatar{width:38px;height:38px;border-radius:50%;background:var(--grad);border:2px solid var(--primary);overflow:hidden;display:flex;align-items:center;justify-content:center;font-weight:700;color:white;font-size:14px}
+.greeting{padding:8px 20px 20px}
+.greeting h1{font-size:26px;font-weight:700;letter-spacing:-.5px}
+.greeting p{color:var(--text2);font-size:14px;margin-top:2px}
+.ghost-card{margin:0 20px 16px;border-radius:20px;overflow:hidden;position:relative;background:var(--surface);border:1px solid var(--border)}
+.ghost-card-bg{position:absolute;inset:0;background:linear-gradient(135deg,rgba(255,91,127,.15),rgba(255,154,90,.08));pointer-events:none}
+.ghost-card-inner{position:relative;padding:20px}
+.ghost-card-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.ghost-card-title{font-size:22px;font-weight:700;margin:6px 0 4px;letter-spacing:-.3px}
+.ghost-card-sub{color:var(--text2);font-size:13px;display:flex;align-items:center;gap:4px}
+.ghost-time{font-size:44px;font-weight:700;font-family:'Space Mono',monospace;background:var(--grad);-webkit-background-clip:text;-webkit-text-fill-color:transparent;line-height:1.1;margin:8px 0 4px}
+.ghost-card-footer{display:flex;align-items:center;gap:8px;margin-top:12px}
+.ghost-illus{position:absolute;right:16px;top:50%;transform:translateY(-50%);opacity:.6}
+.ghost-illus svg{width:90px;height:90px}
+.section-header{display:flex;align-items:center;justify-content:space-between;padding:0 20px;margin-bottom:12px}
+.section-title{font-size:13px;font-weight:600;letter-spacing:1px;text-transform:uppercase;color:var(--text2)}
+.see-all{font-size:12px;color:var(--primary);font-weight:600;letter-spacing:.5px;cursor:pointer}
+.runs-scroll{padding:0 20px;display:flex;gap:12px;overflow-x:auto;scrollbar-width:none;padding-bottom:4px}
+.runs-scroll::-webkit-scrollbar{display:none}
+.run-card-small{min-width:150px;background:var(--surface);border-radius:14px;border:1px solid var(--border);overflow:hidden;cursor:pointer;transition:transform .2s}
+.run-card-small:active{transform:scale(.97)}
+.run-card-img{height:80px;background:linear-gradient(135deg,#1a2550,#2a1a40);display:flex;align-items:center;justify-content:center;font-size:30px;position:relative}
+.run-card-img-dist{position:absolute;top:8px;left:8px;background:rgba(0,0,0,.5);border-radius:20px;padding:2px 8px;font-size:11px;font-weight:600}
+.run-card-body{padding:10px}
+.run-card-name{font-size:13px;font-weight:600;margin-bottom:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.run-card-meta{font-size:11px;color:var(--text3)}
+.diff-dots{display:flex;gap:3px;align-items:center}
+.last-record{margin:16px 20px 0;background:var(--surface);border-radius:16px;border:1px solid var(--border);padding:16px;display:flex;align-items:center;gap:16px;cursor:pointer}
+.last-record-map{width:60px;height:60px;border-radius:10px;background:var(--surface2);display:flex;align-items:center;justify-content:center;overflow:hidden}
+.last-record-info{flex:1}
+.last-record-time{font-size:22px;font-weight:700;font-family:'Space Mono',monospace;color:var(--primary)}
+.last-record-delta{font-size:18px;font-weight:700;color:var(--green);font-family:'Space Mono',monospace}
+.cta-section{padding:16px 20px 0}
+
+/* SCREEN 2 - MAP */
+#s-map .map-header{padding:16px 20px 12px}
+#s-map .map-header h1{font-size:28px;font-weight:700;letter-spacing:-.5px}
+#s-map .map-header p{color:var(--text2);font-size:14px;margin-top:2px}
+.search-row{display:flex;gap:10px;padding:0 20px 16px;align-items:center}
+.search-box{flex:1;display:flex;align-items:center;gap:8px;background:var(--surface);border-radius:12px;border:1px solid var(--border);padding:10px 14px}
+.search-box svg{width:16px;height:16px;stroke:var(--text3);flex-shrink:0}
+.search-box input{background:none;border:none;outline:none;color:var(--text);font-family:inherit;font-size:14px;flex:1}
+.search-box input::placeholder{color:var(--text3)}
+.filter-btn{width:40px;height:40px;background:var(--surface);border-radius:12px;border:1px solid var(--border);display:flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0}
+.filter-btn svg{width:18px;height:18px;stroke:var(--text2)}
+.map-container{margin:0 20px 16px;border-radius:16px;overflow:hidden;height:240px;background:#0d1525;position:relative;border:1px solid var(--border)}
+.map-svg-bg{width:100%;height:100%}
+.map-ctrl{position:absolute;left:12px;top:12px;display:flex;flex-direction:column;gap:8px}
+.map-ctrl-btn{width:36px;height:36px;background:rgba(18,23,42,0.9);border-radius:10px;border:1px solid var(--border);display:flex;align-items:center;justify-content:center;cursor:pointer}
+.map-ctrl-btn svg{width:16px;height:16px;stroke:var(--text2)}
+.tab-row{display:flex;gap:0;margin:0 20px 16px;background:var(--surface);border-radius:12px;padding:4px;border:1px solid var(--border)}
+.tab-btn{flex:1;padding:8px;border-radius:8px;border:none;background:none;color:var(--text3);font-family:inherit;font-size:12px;font-weight:600;cursor:pointer;letter-spacing:.3px;transition:all .2s}
+.tab-btn.active{background:var(--surface2);color:var(--text);border:1px solid var(--border)}
+.run-list{padding:0 20px;display:flex;flex-direction:column;gap:10px}
+.run-list-item{background:var(--surface);border-radius:14px;border:1px solid var(--border);padding:14px;display:flex;align-items:center;gap:14px;cursor:pointer;transition:border-color .2s}
+.run-list-item:active{border-color:var(--primary)}
+.run-list-thumb{width:56px;height:56px;border-radius:10px;background:var(--surface2);overflow:hidden;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:22px}
+.run-list-info{flex:1;min-width:0}
+.run-list-name{font-size:14px;font-weight:600;margin-bottom:2px}
+.run-list-meta{font-size:12px;color:var(--text3);display:flex;align-items:center;gap:6px;margin-bottom:6px}
+.run-list-right{text-align:right;flex-shrink:0}
+.run-best{font-size:16px;font-weight:700;font-family:'Space Mono',monospace;color:var(--primary)}
+
+/* SCREEN 3 - COUNTDOWN */
+#s-countdown .cd-header{display:flex;align-items:center;justify-content:space-between;padding:16px 20px}
+#s-countdown .cd-back{width:38px;height:38px;border-radius:50%;background:var(--surface);border:1px solid var(--border);display:flex;align-items:center;justify-content:center;cursor:pointer}
+#s-countdown .cd-back svg{width:18px;height:18px;stroke:var(--text2)}
+.cd-title-area{text-align:center;padding:0 20px 20px}
+.cd-tag{text-align:center;margin-bottom:8px}
+.cd-ghost-name{font-size:28px;font-weight:700;margin-bottom:2px}
+.cd-route{font-size:16px;color:var(--text2);margin-bottom:4px}
+.cd-location{font-size:13px;color:var(--text3);display:flex;align-items:center;justify-content:center;gap:4px}
+.cd-stats{display:flex;gap:10px;padding:0 20px 20px}
+.cd-stat{flex:1;background:var(--surface);border-radius:12px;border:1px solid var(--border);padding:12px;text-align:center}
+.cd-stat-label{font-size:10px;font-weight:600;letter-spacing:.8px;text-transform:uppercase;color:var(--text3);margin-bottom:6px;display:flex;align-items:center;justify-content:center;gap:4px}
+.cd-stat-label svg{width:12px;height:12px;stroke:var(--primary)}
+.cd-stat-val{font-size:16px;font-weight:700;font-family:'Space Mono',monospace}
+.cd-haptic{margin:0 20px 20px;background:var(--surface);border-radius:14px;border:1px solid var(--border);padding:14px;display:flex;align-items:center;gap:12px}
+.cd-haptic svg{width:22px;height:22px;stroke:var(--primary);flex-shrink:0}
+.cd-haptic-info{flex:1}
+.cd-haptic-title{font-size:13px;font-weight:600;margin-bottom:2px}
+.cd-haptic-sub{font-size:12px;color:var(--text3)}
+.cd-haptic-check{width:28px;height:28px;border-radius:50%;background:rgba(255,91,127,.15);border:1px solid var(--primary);display:flex;align-items:center;justify-content:center}
+.cd-haptic-check svg{width:14px;height:14px;stroke:var(--primary)}
+.cd-circle-area{display:flex;flex-direction:column;align-items:center;padding:0 20px 24px;position:relative}
+.cd-circle{position:relative;width:180px;height:180px}
+.cd-circle svg{position:absolute;inset:0;transform:rotate(-90deg)}
+.cd-circle-num{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.cd-num{font-size:72px;font-weight:700;font-family:'Space Mono',monospace;background:var(--grad);-webkit-background-clip:text;-webkit-text-fill-color:transparent;line-height:1}
+.cd-num-label{font-size:11px;font-weight:600;letter-spacing:1px;text-transform:uppercase;color:var(--text3);margin-top:4px}
+.cd-motivation{display:flex;align-items:center;justify-content:center;gap:8px;font-size:13px;color:var(--text2);margin-top:16px}
+.cd-motivation span{color:var(--primary);font-weight:700}
+.cd-motivation-wave{display:flex;gap:2px;align-items:center}
+.cd-motivation-wave span{display:block;width:2px;border-radius:2px;background:var(--primary);animation:wave .8s ease-in-out infinite}
+.cd-motivation-wave span:nth-child(2){animation-delay:.1s}
+.cd-motivation-wave span:nth-child(3){animation-delay:.2s}
+.cd-motivation-wave span:nth-child(4){animation-delay:.3s}
+.cd-motivation-wave span:nth-child(5){animation-delay:.4s}
+@keyframes wave{0%,100%{height:6px}50%{height:14px}}
+.cd-objective{margin:0 20px 12px;background:var(--surface);border-radius:14px;border:1px solid var(--border);padding:14px;display:flex;align-items:center;gap:12px}
+.cd-objective svg{width:22px;height:22px;stroke:var(--secondary);flex-shrink:0}
+.cd-objective-title{font-size:11px;font-weight:600;letter-spacing:.8px;text-transform:uppercase;color:var(--text3);margin-bottom:2px}
+.cd-objective-val{font-size:15px;font-weight:700}
+.cd-objective-sub{font-size:12px;color:var(--text3);margin-top:1px}
+.cd-pace{margin:0 20px 24px;background:var(--surface);border-radius:14px;border:1px solid var(--border);padding:14px;display:flex;gap:20px}
+.cd-pace-left{flex:1}
+.cd-pace-right{flex:1;text-align:right}
+.cd-pace-label{font-size:10px;font-weight:600;letter-spacing:.8px;text-transform:uppercase;color:var(--text3);margin-bottom:4px}
+.cd-pace-bar{height:4px;background:var(--surface2);border-radius:2px;overflow:hidden;margin-top:8px}
+.cd-pace-bar-fill{height:100%;width:75%;background:var(--grad);border-radius:2px}
+.cd-btns{padding:0 20px 8px;display:flex;flex-direction:column;gap:10px}
+
+/* SCREEN 4 - LIVE */
+#s-live{background:var(--bg)}
+#s-live .live-header{padding:14px 16px;display:flex;align-items:center;justify-content:space-between}
+.live-header-ghost{display:flex;align-items:center;gap:10px}
+.live-ghost-avatar{width:36px;height:36px;border-radius:50%;background:rgba(255,91,127,.2);border:2px solid var(--primary);display:flex;align-items:center;justify-content:center;font-size:16px}
+.live-ghost-name{font-size:13px;font-weight:700;color:var(--primary)}
+.live-ghost-sub{font-size:11px;color:var(--text3)}
+.live-header-route{text-align:center}
+.live-route-name{font-size:14px;font-weight:600}
+.live-route-tag{display:inline-flex;align-items:center;gap:4px;font-size:10px;font-weight:600;color:var(--primary);letter-spacing:.5px;margin-top:2px}
+.live-more{width:34px;height:34px;border-radius:50%;background:var(--surface);border:1px solid var(--border);display:flex;align-items:center;justify-content:center}
+.live-more svg{width:16px;height:16px;stroke:var(--text2)}
+.live-top-cards{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;padding:0 14px 14px;align-items:stretch}
+.live-time-card{background:var(--surface);border-radius:12px;padding:10px 12px;border:1px solid var(--border)}
+.live-time-card.ghost-card-live{text-align:right}
+.live-time-label{font-size:9px;font-weight:600;letter-spacing:.8px;text-transform:uppercase;color:var(--text3);margin-bottom:4px}
+.live-time-val{font-size:20px;font-weight:700;font-family:'Space Mono',monospace}
+.live-time-pace{font-size:11px;color:var(--cyan);font-family:'Space Mono',monospace;margin-top:2px}
+.live-vs-center{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:0 4px}
+.live-delta{font-size:32px;font-weight:700;font-family:'Space Mono',monospace;color:var(--primary);line-height:1;text-align:center}
+.live-delta-label{font-size:9px;font-weight:600;letter-spacing:1px;text-transform:uppercase;color:var(--primary);margin-top:2px}
+.live-progress-section{padding:0 14px 14px}
+.live-prog-track{position:relative;height:8px;background:var(--surface2);border-radius:4px;overflow:visible}
+.live-prog-fill{height:100%;background:var(--grad);border-radius:4px;transition:width .5s}
+.live-prog-ghost{position:absolute;top:50%;transform:translateY(-50%);width:24px;height:24px;border-radius:50%;background:var(--surface);border:2px solid var(--primary);display:flex;align-items:center;justify-content:center;font-size:11px}
+.live-prog-runner{position:absolute;top:50%;transform:translateY(-50%);width:24px;height:24px;border-radius:50%;background:var(--grad);display:flex;align-items:center;justify-content:center;z-index:2}
+.live-prog-runner svg{width:12px;height:12px;fill:white}
+.live-prog-label{text-align:center;font-size:11px;color:var(--text3);margin-top:8px;font-family:'Space Mono',monospace}
+.live-metrics{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:0 14px 14px}
+.live-metric-card{background:var(--surface);border-radius:12px;border:1px solid var(--border);padding:12px;position:relative;overflow:hidden}
+.live-metric-card.full{grid-column:span 2}
+.lm-label{font-size:9px;font-weight:600;letter-spacing:.8px;text-transform:uppercase;color:var(--text3);margin-bottom:6px;display:flex;align-items:center;gap:4px}
+.lm-val{font-size:24px;font-weight:700;font-family:'Space Mono',monospace;line-height:1}
+.lm-unit{font-size:12px;color:var(--text3);margin-top:2px}
+.lm-mini-chart{display:flex;gap:1px;align-items:flex-end;height:24px;margin-top:6px}
+.lm-mini-bar{width:4px;border-radius:2px;background:var(--primary);opacity:.5}
+.lm-mini-bar.active{opacity:1}
+.lm-hr-bar{height:4px;border-radius:2px;overflow:hidden;margin-top:6px}
+.lm-hr-fill{height:100%;width:68%;background:linear-gradient(90deg,#4ADE80,#FACC15,#FF5B7F)}
+.audio-coach-card{margin:0 14px 14px;background:var(--surface);border-radius:14px;border:1px solid var(--border);padding:14px;display:flex;align-items:flex-start;gap:12px}
+.audio-icon{width:40px;height:40px;border-radius:50%;background:rgba(255,91,127,.15);border:1px solid rgba(255,91,127,.3);display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.audio-icon svg{width:20px;height:20px;stroke:var(--primary)}
+.audio-text-area{flex:1}
+.audio-label{font-size:9px;font-weight:600;letter-spacing:.8px;text-transform:uppercase;color:var(--text3);margin-bottom:4px}
+.audio-msg{font-size:13px;font-weight:600;line-height:1.4}
+.audio-sub{font-size:12px;color:var(--text3);margin-top:2px}
+.audio-wave{display:flex;gap:2px;align-items:center;margin-top:8px}
+.audio-wave span{display:block;height:3px;border-radius:2px;background:var(--primary);opacity:.4;animation:wavePulse 1.2s ease-in-out infinite}
+.audio-wave span:nth-child(odd){opacity:.7;animation-delay:.3s}
+@keyframes wavePulse{0%,100%{width:6px}50%{width:16px}}
+.next-audio{margin:0 14px 14px;background:var(--surface);border-radius:14px;border:1px solid var(--border);padding:12px}
+.na-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+.na-dist{font-size:20px;font-weight:700;font-family:'Space Mono',monospace;color:var(--primary)}
+.na-seg{text-align:right;font-size:11px;color:var(--text3);font-size:11px}
+.na-seg-name{font-size:12px;font-weight:600;color:var(--text)}
+.na-dots{display:flex;gap:4px;align-items:center}
+.na-dot{width:8px;height:8px;border-radius:50%;background:var(--surface2);border:1px solid var(--border)}
+.na-dot.active{background:var(--primary);border-color:var(--primary)}
+.na-dot.done{background:var(--text3);border-color:var(--text3)}
+.plan-card{margin:0 14px 14px;background:var(--surface);border-radius:14px;border:1px solid var(--border);padding:14px}
+.plan-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.plan-label{font-size:10px;font-weight:600;letter-spacing:.8px;text-transform:uppercase;color:var(--text3)}
+.plan-pace-area{text-align:right}
+.plan-pace-label{font-size:10px;color:var(--text3);letter-spacing:.5px;text-transform:uppercase}
+.plan-pace-val{font-size:16px;font-weight:700;font-family:'Space Mono',monospace;color:var(--text)}
+.plan-type{font-size:11px;color:var(--text3);margin-top:2px}
+.plan-pace-bar{height:4px;border-radius:2px;overflow:hidden;margin-top:4px}
+.plan-pace-fill{height:100%;width:72%;background:var(--grad)}
+.plan-map-mini{height:60px;position:relative;margin-top:4px}
+.plan-map-mini svg{width:100%;height:100%}
+.live-indicators{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;padding:0 14px 14px}
+.live-ind{background:var(--surface);border-radius:10px;padding:8px 6px;text-align:center;border:1px solid var(--border)}
+.live-ind svg{width:16px;height:16px;stroke:var(--primary);margin-bottom:4px}
+.live-ind-label{font-size:8px;font-weight:600;letter-spacing:.5px;text-transform:uppercase;color:var(--text3);margin-bottom:2px}
+.live-ind-status{font-size:9px;font-weight:600;color:var(--green)}
+.live-bottom{padding:0 14px 14px;display:flex;align-items:center;justify-content:space-between}
+.live-side-btn{width:44px;height:44px;border-radius:50%;background:var(--surface);border:1px solid var(--border);display:flex;align-items:center;justify-content:center;cursor:pointer}
+.live-side-btn svg{width:20px;height:20px;stroke:var(--text2)}
+.live-pause-btn{width:64px;height:64px;border-radius:50%;background:var(--grad);display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 0 24px rgba(255,91,127,.35)}
+.live-pause-btn svg{width:26px;height:26px;fill:white;stroke:none}
+.live-pause-label{text-align:center;font-size:10px;color:var(--text3);letter-spacing:1px;text-transform:uppercase;margin-top:4px}
+
+/* SCREEN 5 - RESULT */
+#s-result{background:var(--bg)}
+.result-header{display:flex;align-items:center;justify-content:space-between;padding:16px 20px}
+.result-header-tag{font-size:11px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--primary)}
+.share-btn{width:38px;height:38px;border-radius:50%;background:var(--surface);border:1px solid var(--border);display:flex;align-items:center;justify-content:center;cursor:pointer}
+.share-btn svg{width:18px;height:18px;stroke:var(--text2)}
+.victory-area{display:flex;flex-direction:column;align-items:center;padding:0 20px 24px;text-align:center;position:relative}
+.victory-glow{position:absolute;top:0;left:50%;transform:translateX(-50%);width:200px;height:200px;background:radial-gradient(ellipse at center,rgba(255,91,127,0.2),transparent 70%);pointer-events:none}
+.victory-ghost{font-size:80px;animation:ghostFloat 3s ease-in-out infinite;display:block;margin-bottom:4px}
+@keyframes ghostFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-10px)}}
+.victory-laurels{display:flex;align-items:center;gap:12px;margin-bottom:8px}
+.victory-laurel{font-size:32px;opacity:.7}
+.victory-title{font-size:42px;font-weight:700;letter-spacing:-1px;background:var(--grad);-webkit-background-clip:text;-webkit-text-fill-color:transparent;line-height:1}
+.victory-sub{font-size:15px;color:var(--text2);margin-top:4px}
+.result-pr-card{margin:0 20px 16px;background:var(--surface);border-radius:18px;border:2px solid rgba(255,91,127,.3);padding:20px;text-align:center;position:relative;overflow:hidden}
+.result-pr-glow{position:absolute;top:0;left:0;right:0;height:2px;background:var(--grad)}
+.result-pr-tag{font-size:10px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--primary);display:flex;align-items:center;justify-content:center;gap:6px;margin-bottom:8px}
+.result-pr-time{font-size:52px;font-weight:700;font-family:'Space Mono',monospace;background:var(--grad);-webkit-background-clip:text;-webkit-text-fill-color:transparent;line-height:1}
+.result-pr-delta{display:inline-flex;align-items:center;background:rgba(74,222,128,.15);color:var(--green);border-radius:20px;padding:4px 12px;font-size:14px;font-weight:700;font-family:'Space Mono',monospace;margin-top:8px}
+.result-pr-vs{font-size:13px;color:var(--text3);margin-top:6px}
+.result-route{margin:0 20px 16px;background:var(--surface);border-radius:14px;border:1px solid var(--border);padding:14px;display:flex;align-items:center;gap:14px;cursor:pointer}
+.result-route-thumb{width:52px;height:52px;border-radius:10px;background:var(--surface2);overflow:hidden;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:22px}
+.result-route-info{flex:1}
+.result-route-tag{font-size:10px;font-weight:700;letter-spacing:.8px;color:var(--primary);display:flex;align-items:center;gap:4px;margin-bottom:3px}
+.result-route-name{font-size:15px;font-weight:700}
+.result-route-meta{font-size:12px;color:var(--text3);display:flex;align-items:center;gap:6px;margin-top:2px}
+.result-vs-card{margin:0 20px 16px;background:var(--surface);border-radius:14px;border:1px solid var(--border);padding:16px}
+.vs-row{display:grid;grid-template-columns:1fr auto 1fr;align-items:start;gap:8px;margin-bottom:14px}
+.vs-side{}
+.vs-label{font-size:10px;font-weight:600;letter-spacing:.8px;text-transform:uppercase;color:var(--primary);margin-bottom:4px}
+.vs-label.ghost{color:var(--text3);text-align:right}
+.vs-time{font-size:28px;font-weight:700;font-family:'Space Mono',monospace;color:var(--text)}
+.vs-time.ghost{text-align:right;color:var(--text2)}
+.vs-pace{font-size:13px;color:var(--text3);font-family:'Space Mono',monospace}
+.vs-pace.ghost{text-align:right}
+.vs-center-btn{width:44px;height:44px;border-radius:50%;border:2px solid var(--border);display:flex;align-items:center;justify-content:center;background:var(--surface2);margin-top:8px}
+.vs-center-btn span{font-size:13px;font-weight:700;color:var(--text3)}
+.vs-progress{position:relative;height:6px;background:var(--surface2);border-radius:3px;overflow:visible;margin-top:4px}
+.vs-prog-fill{height:100%;width:55%;background:var(--grad);border-radius:3px}
+.vs-prog-ghost{position:absolute;right:0;top:50%;transform:translateY(-50%);font-size:14px}
+.vs-prog-runner{position:absolute;top:50%;transform:translateY(-50%);background:var(--grad);width:20px;height:20px;border-radius:50%;display:flex;align-items:center;justify-content:center;left:52%}
+.vs-prog-runner svg{width:10px;height:10px;fill:white}
+.vs-prog-label{text-align:center;font-size:12px;color:var(--green);font-weight:600;margin-top:8px}
+.segments-card{margin:0 20px 16px;background:var(--surface);border-radius:14px;border:1px solid var(--border);padding:16px}
+.seg-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.seg-title{font-size:12px;font-weight:700;letter-spacing:.8px;text-transform:uppercase;color:var(--text3)}
+.seg-score{font-size:12px;font-weight:700;color:var(--green)}
+.seg-item{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--border)}
+.seg-item:last-child{border-bottom:none;padding-bottom:0}
+.seg-num{width:26px;height:26px;border-radius:50%;background:var(--surface2);border:1px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;flex-shrink:0}
+.seg-num.win{background:rgba(74,222,128,.1);border-color:rgba(74,222,128,.3);color:var(--green)}
+.seg-num.lose{background:rgba(255,91,127,.1);border-color:rgba(255,91,127,.3);color:var(--primary)}
+.seg-info{flex:1}
+.seg-name{font-size:13px;font-weight:600}
+.seg-dist{font-size:11px;color:var(--text3);margin-top:1px}
+.seg-bar{height:3px;border-radius:2px;margin-top:6px}
+.seg-bar.win{background:var(--green)}
+.seg-bar.lose{background:var(--primary)}
+.seg-delta{font-size:13px;font-weight:700;font-family:'Space Mono',monospace;flex-shrink:0}
+.seg-delta.win{color:var(--green)}
+.seg-delta.lose{color:var(--primary)}
+.seg-result{font-size:11px;font-weight:700;letter-spacing:.5px;flex-shrink:0}
+.seg-result.win{color:var(--green)}
+.seg-result.lose{color:var(--primary)}
+.badges-card{margin:0 20px 16px;background:var(--surface);border-radius:14px;border:1px solid var(--border);padding:16px}
+.badges-title{font-size:12px;font-weight:700;letter-spacing:.8px;text-transform:uppercase;color:var(--text3);margin-bottom:12px}
+.badges-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.badge-item{display:flex;flex-direction:column;align-items:center;gap:4px}
+.badge-icon{width:44px;height:44px;border-radius:12px;background:var(--surface2);border:1px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:20px}
+.badge-icon.active{background:rgba(255,154,90,.1);border-color:rgba(255,154,90,.3)}
+.badge-icon.locked{opacity:.4}
+.badge-label{font-size:9px;font-weight:600;letter-spacing:.3px;text-align:center;color:var(--text3);text-transform:uppercase;line-height:1.2}
+.result-btns{padding:0 20px 8px;display:flex;gap:10px}
+.result-btns .btn-outline{flex:1}
+.result-btns .btn-primary{flex:1.5}
+
+/* SCREEN 6 - PROFILE */
+#s-profile .prof-header{padding:16px 20px 20px;display:flex;align-items:flex-start;justify-content:space-between}
+.prof-user{display:flex;align-items:center;gap:14px}
+.prof-avatar{width:64px;height:64px;border-radius:50%;background:var(--grad);border:3px solid var(--primary);display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:700;color:white;flex-shrink:0}
+.prof-name{font-size:22px;font-weight:700;letter-spacing:-.3px}
+.prof-role{display:flex;align-items:center;gap:4px;font-size:13px;color:var(--primary);font-weight:600;margin-top:3px}
+.prof-loc{font-size:12px;color:var(--text3);display:flex;align-items:center;gap:4px;margin-top:3px}
+.prof-level{text-align:center}
+.prof-level-hex{width:52px;height:52px;background:rgba(255,91,127,.15);border:2px solid rgba(255,91,127,.4);clip-path:polygon(50% 0%,100% 25%,100% 75%,50% 100%,0% 75%,0% 25%);display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:700;color:var(--primary)}
+.prof-level-label{font-size:9px;font-weight:600;letter-spacing:.8px;text-transform:uppercase;color:var(--text3);margin-top:4px;text-align:center}
+.prof-settings{width:38px;height:38px;border-radius:50%;background:var(--surface);border:1px solid var(--border);display:flex;align-items:center;justify-content:center;cursor:pointer}
+.prof-settings svg{width:18px;height:18px;stroke:var(--text2)}
+.prof-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:0 20px 20px}
+.prof-stat{background:var(--surface);border-radius:12px;border:1px solid var(--border);padding:12px 8px;text-align:center}
+.prof-stat-icon{font-size:18px;margin-bottom:4px}
+.prof-stat-val{font-size:15px;font-weight:700;font-family:'Space Mono',monospace}
+.prof-stat-label{font-size:9px;font-weight:600;letter-spacing:.5px;text-transform:uppercase;color:var(--text3);margin-top:2px;line-height:1.3}
+.streak-card{margin:0 20px 20px;border-radius:16px;overflow:hidden;position:relative;background:var(--surface)}
+.streak-bg{position:absolute;inset:0;background:linear-gradient(135deg,rgba(255,91,127,.15),rgba(255,154,90,.08));pointer-events:none}
+.streak-inner{position:relative;padding:16px 20px;display:flex;align-items:center;gap:16px}
+.streak-num{font-size:42px;font-weight:700;font-family:'Space Mono',monospace;background:var(--grad);-webkit-background-clip:text;-webkit-text-fill-color:transparent;line-height:1}
+.streak-unit{font-size:16px;font-weight:600;color:var(--text)}
+.streak-msg{font-size:12px;color:var(--text3);margin-top:2px}
+.streak-days{display:flex;gap:6px;margin-top:12px}
+.streak-day{display:flex;flex-direction:column;align-items:center;gap:4px}
+.streak-day-circle{width:28px;height:28px;border-radius:50%;background:rgba(255,91,127,.2);border:1px solid rgba(255,91,127,.4);display:flex;align-items:center;justify-content:center}
+.streak-day-circle svg{width:12px;height:12px;stroke:var(--primary)}
+.streak-day-circle.inactive{background:var(--surface2);border-color:var(--border)}
+.streak-day-circle.inactive svg{stroke:var(--text3)}
+.streak-day-label{font-size:9px;font-weight:600;letter-spacing:.5px;color:var(--text3)}
+.streak-ghost{position:absolute;right:16px;top:50%;transform:translateY(-50%);opacity:.4;font-size:56px}
+.records-section{padding:0 20px 20px}
+.records-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-top:12px}
+.record-card{background:var(--surface);border-radius:14px;border:1px solid var(--border);padding:14px;cursor:pointer;transition:border-color .2s}
+.record-card:active{border-color:var(--primary)}
+.record-map{height:50px;display:flex;align-items:center;justify-content:center;margin-bottom:8px}
+.record-map svg{width:100%;height:50px}
+.record-name{font-size:12px;font-weight:600;color:var(--text);margin-bottom:2px}
+.record-dist{font-size:11px;color:var(--text3);margin-bottom:6px}
+.record-time{font-size:20px;font-weight:700;font-family:'Space Mono',monospace;color:var(--primary)}
+.record-delta{font-size:11px;font-weight:600;color:var(--green);margin-top:2px}
+.history-section{padding:0 20px 20px}
+.history-list{display:flex;flex-direction:column;gap:10px;margin-top:12px}
+.history-item{background:var(--surface);border-radius:14px;border:1px solid var(--border);padding:14px;display:flex;align-items:center;gap:14px;cursor:pointer}
+.history-thumb{width:48px;height:48px;border-radius:10px;background:var(--surface2);overflow:hidden;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:20px}
+.history-info{flex:1}
+.history-name{font-size:14px;font-weight:600;margin-bottom:2px}
+.history-meta{font-size:12px;color:var(--text3);display:flex;align-items:center;gap:6px}
+.history-right{text-align:right}
+.history-delta{font-size:16px;font-weight:700;font-family:'Space Mono',monospace;color:var(--green)}
+.history-sub{font-size:11px;color:var(--text3);margin-top:2px}
+.badges-section{padding:0 20px 20px}
+.badges-row{display:flex;gap:10px;overflow-x:auto;padding-bottom:4px;scrollbar-width:none;margin-top:12px}
+.badges-row::-webkit-scrollbar{display:none}
+.badge-big{min-width:80px;display:flex;flex-direction:column;align-items:center;gap:6px}
+.badge-big-icon{width:64px;height:64px;border-radius:16px;background:var(--surface2);border:1px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:28px}
+.badge-big-icon.active{background:rgba(255,154,90,.1);border-color:rgba(255,154,90,.3)}
+.badge-big-label{font-size:10px;font-weight:600;letter-spacing:.3px;text-align:center;color:var(--text3);text-transform:uppercase;line-height:1.2;max-width:70px}
+.badge-more{min-width:64px;height:64px;border-radius:16px;background:var(--surface2);border:1px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:700;color:var(--text3);align-self:flex-start;margin-top:0}
+
+/* ANIMATIONS */
+@keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+.screen.active .screen-inner{animation:fadeIn .3s ease}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.6}}
+.pulse{animation:pulse 2s ease-in-out infinite}
+@keyframes countAnim{from{transform:scale(1.3);opacity:0}to{transform:scale(1);opacity:1}}
+.cd-num{animation:countAnim .4s ease}
+
+/* SCROLL FIX */
+#s-result .screen-inner,#s-profile .screen-inner{padding-bottom:100px}
+</style>
+</head>
+<body>
+<div id="app">
+
+<!-- SCREEN 1: HOME -->
+<div class="screen active" id="s-home">
+  <div class="screen-inner">
+    <div class="topbar">
+      <div class="logo">
+        <div class="logo-icon">
+          <svg viewBox="0 0 24 24"><path d="M12 2C8 2 5 5.5 5 9c0 4 3 7 5 9l2 2 2-2c2-2 5-5 5-9 0-3.5-3-7-7-7z" opacity=".3"/><circle cx="12" cy="9" r="3"/><path d="M8 18c0 2 1.5 3 4 3s4-1 4-3" stroke-width="1.5" fill="none" stroke="white"/></svg>
+        </div>
+        <div class="logo-text">GHOST<span>RUN</span></div>
+      </div>
+      <div class="topbar-right">
+        <div class="notif-btn">
+          <svg viewBox="0 0 24 24" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 01-3.46 0"/></svg>
+          <div class="notif-dot">3</div>
+        </div>
+        <div class="avatar">A</div>
+      </div>
+    </div>
+
+    <div class="greeting">
+      <h1>Salut Alex 👋</h1>
+      <p>Prêt à battre ton ghost aujourd'hui ?</p>
+    </div>
+
+    <div class="ghost-card" onclick="goTo('s-countdown')">
+      <div class="ghost-card-bg"></div>
+      <div class="ghost-card-inner">
+        <div class="ghost-card-header">
+          <span class="tag tag-primary">👻 Ghost recommandé</span>
+          <span class="tag tag-orange">🔥 HOT</span>
+        </div>
+        <div class="ghost-card-title">Canal Saint-Martin 5K</div>
+        <div class="ghost-card-sub">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13S3 17 3 10a9 9 0 0118 0z"/><circle cx="12" cy="10" r="3"/></svg>
+          Meilleur temps
+        </div>
+        <div class="ghost-time">20:47</div>
+        <div class="ghost-card-footer">
+          <span style="font-size:13px;color:var(--green);display:flex;align-items:center;gap:4px;font-weight:600">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg>
+            Battu 12 fois
+          </span>
+          <div class="ghost-illus">
+            <svg viewBox="0 0 100 100" fill="none">
+              <ellipse cx="50" cy="65" rx="25" ry="8" fill="rgba(255,91,127,0.15)"/>
+              <path d="M30 55 Q30 25 50 25 Q70 25 70 55 L70 75 Q65 70 60 75 Q55 70 50 75 Q45 70 40 75 Q35 70 30 75 Z" fill="rgba(255,91,127,0.25)" stroke="rgba(255,91,127,0.6)" stroke-width="1.5"/>
+              <circle cx="43" cy="47" r="4" fill="white"/>
+              <circle cx="57" cy="47" r="4" fill="white"/>
+              <circle cx="44" cy="48" r="2" fill="#090B1A"/>
+              <circle cx="58" cy="48" r="2" fill="#090B1A"/>
+            </svg>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="cta-section">
+      <button class="btn-primary" onclick="goTo('s-countdown')">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+        COURIR MAINTENANT
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
+      </button>
+    </div>
+
+    <div class="section-header" style="margin-top:24px">
+      <span class="section-title">Official Runs à proximité</span>
+      <span class="see-all" onclick="goTo('s-map')">Voir tout ›</span>
+    </div>
+    <div class="runs-scroll">
+      <div class="run-card-small" onclick="goTo('s-map')">
+        <div class="run-card-img" style="background:linear-gradient(135deg,#1a2550,#2d1a50)">
+          🗼
+          <div class="run-card-img-dist">1.2 km</div>
+        </div>
+        <div class="run-card-body">
+          <div class="run-card-name">Quai de Seine 10K</div>
+          <div class="run-card-meta">10.0 km</div>
+          <div class="diff-dots" style="margin-top:4px">
+            <span class="diff-dot" style="background:#4ADE80"></span>
+            <span class="diff-dot" style="background:#FACC15"></span>
+            <span class="diff-dot" style="background:#FF5B7F"></span>
+          </div>
+          <div class="run-card-meta" style="margin-top:3px">342 tentatives</div>
+        </div>
+      </div>
+      <div class="run-card-small" onclick="goTo('s-map')">
+        <div class="run-card-img" style="background:linear-gradient(135deg,#2a1a20,#3d1a2a)">
+          ⛪
+          <div class="run-card-img-dist">2.4 km</div>
+        </div>
+        <div class="run-card-body">
+          <div class="run-card-name">Montmartre 5K</div>
+          <div class="run-card-meta">5.1 km</div>
+          <div class="diff-dots" style="margin-top:4px">
+            <span class="diff-dot" style="background:#4ADE80"></span>
+            <span class="diff-dot" style="background:#FACC15"></span>
+            <span class="diff-dot" style="background:#FF5B7F"></span>
+          </div>
+          <div class="run-card-meta" style="margin-top:3px">178 tentatives</div>
+        </div>
+      </div>
+      <div class="run-card-small" onclick="goTo('s-map')">
+        <div class="run-card-img" style="background:linear-gradient(135deg,#1a2035,#2a2a50)">
+          🏢
+          <div class="run-card-img-dist">3.7 km</div>
+        </div>
+        <div class="run-card-body">
+          <div class="run-card-name">La Défense 10K</div>
+          <div class="run-card-meta">10.2 km</div>
+          <div class="diff-dots" style="margin-top:4px">
+            <span class="diff-dot" style="background:#4ADE80"></span>
+            <span class="diff-dot" style="background:#FACC15"></span>
+            <span class="diff-dot" style="background:#FF5B7F"></span>
+          </div>
+          <div class="run-card-meta" style="margin-top:3px">256 tentatives</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="last-record" style="margin-top:20px" onclick="goTo('s-result')">
+      <div class="last-record-map">
+        <svg width="56" height="56" viewBox="0 0 56 56" fill="none">
+          <polyline points="6,40 14,28 20,35 30,20 38,28 50,16" stroke="#FF5B7F" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+          <circle cx="6" cy="40" r="3" fill="#37D6FF"/>
+          <circle cx="50" cy="16" r="3" fill="#FF5B7F"/>
+        </svg>
+      </div>
+      <div class="last-record-info">
+        <div style="font-size:10px;font-weight:600;letter-spacing:.8px;text-transform:uppercase;color:var(--text3);margin-bottom:2px">Ton dernier record</div>
+        <div style="font-size:13px;font-weight:600;margin-bottom:2px">Canal Saint-Martin 5K</div>
+        <div class="last-record-time">21:08</div>
+        <span class="tag tag-primary" style="font-size:10px;padding:2px 8px;margin-top:4px">🏆 Nouveau record</span>
+      </div>
+      <div class="last-record-delta">-21s</div>
+    </div>
+    <div style="padding:0 20px;margin-top:6px;font-size:12px;color:var(--text3);text-align:right">vs ton ancien record ›</div>
+  </div>
+</div>
+
+<!-- SCREEN 2: MAP -->
+<div class="screen" id="s-map">
+  <div class="screen-inner">
+    <div id="s-map" style="padding-top:0">
+      <div class="map-header">
+        <h1>Parcours</h1>
+        <p>Trouve ton prochain défi</p>
+      </div>
+      <div class="search-row">
+        <div class="search-box">
+          <svg viewBox="0 0 24 24" fill="none" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          <input type="text" placeholder="Rechercher un parcours...">
+        </div>
+        <div class="filter-btn">
+          <svg viewBox="0 0 24 24" fill="none" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="6" x2="20" y2="6"/><line x1="8" y1="12" x2="16" y2="12"/><line x1="11" y1="18" x2="13" y2="18"/></svg>
+        </div>
+      </div>
+
+      <div class="map-container">
+        <svg class="map-svg-bg" viewBox="0 0 390 240" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <!-- dark map bg -->
+          <rect width="390" height="240" fill="#0d1525"/>
+          <!-- Seine river -->
+          <path d="M0 130 Q40 125 80 128 Q120 132 160 127 Q200 122 240 125 Q280 128 320 123 Q360 118 390 120" stroke="#1a3a5c" stroke-width="12" fill="none"/>
+          <!-- Paris streets rough grid -->
+          <path d="M50 20 L80 80 L120 60 L180 90 L240 70 L290 100 L340 80 L390 70" stroke="#151f35" stroke-width="1" fill="none"/>
+          <path d="M0 50 L60 70 L100 55 L160 75 L220 60 L280 75 L350 55 L390 65" stroke="#151f35" stroke-width="1" fill="none"/>
+          <path d="M0 90 L50 100 L110 88 L170 105 L230 92 L300 108 L360 95 L390 100" stroke="#151f35" stroke-width="1" fill="none"/>
+          <path d="M30 0 L45 60 L35 120 L50 180 L45 240" stroke="#151f35" stroke-width="1" fill="none"/>
+          <path d="M90 0 L105 60 L95 120 L110 180 L105 240" stroke="#151f35" stroke-width="1" fill="none"/>
+          <path d="M160 0 L175 60 L165 120 L175 180 L165 240" stroke="#151f35" stroke-width="1" fill="none"/>
+          <path d="M230 0 L240 60 L235 120 L245 180 L235 240" stroke="#151f35" stroke-width="1" fill="none"/>
+          <path d="M300 0 L315 60 L305 120 L320 180 L310 240" stroke="#151f35" stroke-width="1" fill="none"/>
+          <!-- MONTMARTRE (top left area) -->
+          <path d="M80 35 Q90 25 105 28 Q118 30 120 45 Q122 58 110 62 Q95 65 82 58 Q72 50 80 35Z" stroke="#FF5B7F" stroke-width="2" fill="rgba(255,91,127,0.12)"/>
+          <circle cx="100" cy="45" r="5" fill="#FF5B7F"/>
+          <!-- canal saint-martin (center top) -->
+          <path d="M170 40 Q185 32 200 38 Q215 42 218 55 Q220 65 208 70 Q195 73 182 67 Q168 60 170 40Z" stroke="#FF5B7F" stroke-width="2" fill="rgba(255,91,127,0.15)"/>
+          <circle cx="194" cy="52" r="5.5" fill="#FF5B7F"/>
+          <text x="202" y="38" fill="#F8FAFC" font-size="9" font-family="Space Grotesk" font-weight="600">Canal St-Martin</text>
+          <!-- BOIS DE VINCENNES (right) -->
+          <path d="M310 90 Q330 80 355 88 Q370 95 368 115 Q366 132 348 138 Q328 142 312 132 Q295 120 310 90Z" stroke="#FF9A5A" stroke-width="2" fill="rgba(255,154,90,0.1)"/>
+          <circle cx="338" cy="110" r="5" fill="#FF9A5A"/>
+          <!-- LA DEFENSE (left) -->
+          <path d="M18 95 Q28 85 48 90 Q62 94 62 110 Q62 124 48 128 Q30 130 18 120 Q8 110 18 95Z" stroke="#FACC15" stroke-width="2" fill="rgba(250,204,21,0.1)"/>
+          <circle cx="40" cy="108" r="5" fill="#FACC15"/>
+          <!-- QUAI DE SEINE -->
+          <path d="M140 155 Q165 148 195 152 Q220 155 225 168 Q228 180 210 185 Q188 188 162 182 Q138 175 140 155Z" stroke="#37D6FF" stroke-width="1.5" fill="rgba(55,214,255,0.08)" stroke-dasharray="4 2"/>
+          <circle cx="182" cy="168" r="4" fill="#37D6FF"/>
+          <!-- Landmarks -->
+          <text x="95" y="30" fill="#9AA5BE" font-size="8" font-family="Space Grotesk">Sacré-Cœur</text>
+          <text x="82" y="38" fill="#9AA5BE" font-size="7.5" font-family="Space Grotesk">MONTMARTRE</text>
+          <text x="35" y="80" fill="#9AA5BE" font-size="8" font-family="Space Grotesk">Arc de</text>
+          <text x="35" y="89" fill="#9AA5BE" font-size="8" font-family="Space Grotesk">Triomphe</text>
+          <text x="135" y="82" fill="#9AA5BE" font-size="9" font-family="Space Grotesk" font-weight="600">PARIS</text>
+          <text x="145" y="200" fill="#9AA5BE" font-size="8" font-family="Space Grotesk">Tour Eiffel</text>
+          <text x="215" y="175" fill="#9AA5BE" font-size="8" font-family="Space Grotesk">Bercy</text>
+          <text x="348" y="75" fill="#9AA5BE" font-size="8" font-family="Space Grotesk">Bois de</text>
+          <text x="340" y="84" fill="#9AA5BE" font-size="8" font-family="Space Grotesk">Vincennes</text>
+          <text x="10" y="90" fill="#9AA5BE" font-size="8" font-family="Space Grotesk">La Défense</text>
+        </svg>
+        <div class="map-ctrl">
+          <div class="map-ctrl-btn"><svg viewBox="0 0 24 24" fill="none" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 1v4M12 19v4M4.22 4.22l2.83 2.83M16.95 16.95l2.83 2.83M1 12h4M19 12h4M4.22 19.78l2.83-2.83M16.95 7.05l2.83-2.83"/></svg></div>
+          <div class="map-ctrl-btn"><svg viewBox="0 0 24 24" fill="none" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="2" x2="12" y2="6"/><line x1="12" y1="18" x2="12" y2="22"/><line x1="4.93" y1="4.93" x2="7.76" y2="7.76"/><line x1="16.24" y1="16.24" x2="19.07" y2="19.07"/><line x1="2" y1="12" x2="6" y2="12"/><line x1="18" y1="12" x2="22" y2="12"/></svg></div>
+          <div class="map-ctrl-btn"><svg viewBox="0 0 24 24" fill="none" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 2 19 22 19"/></svg></div>
+        </div>
+      </div>
+
+      <div class="tab-row">
+        <button class="tab-btn active">🛡️ Official Runs</button>
+        <button class="tab-btn">🏃 Mes parcours</button>
+        <button class="tab-btn">🔖 Sauvegardés</button>
+      </div>
+
+      <div class="run-list">
+        <div class="run-list-item" onclick="goTo('s-countdown')">
+          <div class="run-list-thumb">🏞️</div>
+          <div class="run-list-info">
+            <div style="display:flex;align-items:center;gap:6px;margin-bottom:2px">
+              <span style="font-size:10px;font-weight:700;color:var(--primary);letter-spacing:.5px">🛡️ OFFICIAL RUN</span>
+            </div>
+            <div class="run-list-name">Canal Saint-Martin 5K</div>
+            <div class="run-list-meta">5.0 km • Paris 10e <span style="display:flex;align-items:center;gap:3px"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87"/><path d="M16 3.13a4 4 0 010 7.75"/></svg>12.4K</span></div>
+            <div class="diff-dots" style="margin-top:4px">
+              <span class="diff-dot" style="background:#4ADE80"></span>
+              <span class="diff-dot" style="background:#FACC15"></span>
+              <span class="diff-dot" style="background:#FF5B7F"></span>
+            </div>
+          </div>
+          <div class="run-list-right">
+            <div style="font-size:10px;color:var(--text3);text-align:right;margin-bottom:3px">MEILLEUR TEMPS</div>
+            <div class="run-best">20:47</div>
+            <div class="diff-dots" style="justify-content:flex-end;margin-top:4px">
+              <span class="diff-dot" style="background:#4ADE80"></span>
+              <span class="diff-dot" style="background:#FACC15"></span>
+              <span class="diff-dot" style="background:#FF5B7F"></span>
+            </div>
+          </div>
+        </div>
+        <div class="run-list-item" onclick="goTo('s-countdown')">
+          <div class="run-list-thumb">⛪</div>
+          <div class="run-list-info">
+            <div style="display:flex;align-items:center;gap:6px;margin-bottom:2px"><span style="font-size:10px;font-weight:700;color:var(--primary);letter-spacing:.5px">🛡️ OFFICIAL RUN</span></div>
+            <div class="run-list-name">Montmartre 5K</div>
+            <div class="run-list-meta">5.1 km • Paris 18e <span style="display:flex;align-items:center;gap:3px"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87"/><path d="M16 3.13a4 4 0 010 7.75"/></svg>8.7K</span></div>
+            <div class="diff-dots" style="margin-top:4px"><span class="diff-dot" style="background:#4ADE80"></span><span class="diff-dot" style="background:#FACC15"></span><span class="diff-dot" style="background:#FF5B7F"></span></div>
+          </div>
+          <div class="run-list-right">
+            <div style="font-size:10px;color:var(--text3);text-align:right;margin-bottom:3px">MEILLEUR TEMPS</div>
+            <div class="run-best">21:42</div>
+            <div class="diff-dots" style="justify-content:flex-end;margin-top:4px"><span class="diff-dot" style="background:#4ADE80"></span><span class="diff-dot" style="background:#FACC15"></span><span class="diff-dot" style="background:#FF5B7F"></span></div>
+          </div>
+        </div>
+        <div class="run-list-item" onclick="goTo('s-countdown')">
+          <div class="run-list-thumb">🏢</div>
+          <div class="run-list-info">
+            <div style="display:flex;align-items:center;gap:6px;margin-bottom:2px"><span style="font-size:10px;font-weight:700;color:var(--primary);letter-spacing:.5px">🛡️ OFFICIAL RUN</span></div>
+            <div class="run-list-name">La Défense 10K</div>
+            <div class="run-list-meta">10.0 km • Nanterre <span style="display:flex;align-items:center;gap:3px"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87"/><path d="M16 3.13a4 4 0 010 7.75"/></svg>6.1K</span></div>
+            <div class="diff-dots" style="margin-top:4px"><span class="diff-dot" style="background:#4ADE80"></span><span class="diff-dot" style="background:#FACC15"></span><span class="diff-dot" style="background:#FF5B7F"></span></div>
+          </div>
+          <div class="run-list-right">
+            <div style="font-size:10px;color:var(--text3);text-align:right;margin-bottom:3px">MEILLEUR TEMPS</div>
+            <div class="run-best">44:03</div>
+            <div class="diff-dots" style="justify-content:flex-end;margin-top:4px"><span class="diff-dot" style="background:#4ADE80"></span><span class="diff-dot" style="background:#FACC15"></span><span class="diff-dot" style="background:#FF5B7F"></span></div>
+          </div>
+        </div>
+        <div class="run-list-item" onclick="goTo('s-countdown')">
+          <div class="run-list-thumb">🌳</div>
+          <div class="run-list-info">
+            <div style="display:flex;align-items:center;gap:6px;margin-bottom:2px"><span style="font-size:10px;font-weight:700;color:var(--primary);letter-spacing:.5px">🛡️ OFFICIAL RUN</span></div>
+            <div class="run-list-name">Bois de Vincennes 10K</div>
+            <div class="run-list-meta">10.2 km • Paris 12e <span style="display:flex;align-items:center;gap:3px"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87"/><path d="M16 3.13a4 4 0 010 7.75"/></svg>9.3K</span></div>
+            <div class="diff-dots" style="margin-top:4px"><span class="diff-dot" style="background:#4ADE80"></span><span class="diff-dot" style="background:#FACC15"></span><span class="diff-dot" style="background:#FF5B7F"></span></div>
+          </div>
+          <div class="run-list-right">
+            <div style="font-size:10px;color:var(--text3);text-align:right;margin-bottom:3px">MEILLEUR TEMPS</div>
+            <div class="run-best">45:21</div>
+            <div class="diff-dots" style="justify-content:flex-end;margin-top:4px"><span class="diff-dot" style="background:#4ADE80"></span><span class="diff-dot" style="background:#FACC15"></span><span class="diff-dot" style="background:#FF5B7F"></span></div>
+          </div>
+        </div>
+        <div class="run-list-item" onclick="goTo('s-countdown')">
+          <div class="run-list-thumb">🌊</div>
+          <div class="run-list-info">
+            <div style="display:flex;align-items:center;gap:6px;margin-bottom:2px"><span style="font-size:10px;font-weight:700;color:var(--primary);letter-spacing:.5px">🛡️ OFFICIAL RUN</span></div>
+            <div class="run-list-name">Quai de Seine 7K</div>
+            <div class="run-list-meta">7.0 km • Paris 7e <span style="display:flex;align-items:center;gap:3px"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87"/><path d="M16 3.13a4 4 0 010 7.75"/></svg>7.8K</span></div>
+            <div class="diff-dots" style="margin-top:4px"><span class="diff-dot" style="background:#4ADE80"></span><span class="diff-dot" style="background:#FACC15"></span><span class="diff-dot" style="background:#FF5B7F"></span></div>
+          </div>
+          <div class="run-list-right">
+            <div style="font-size:10px;color:var(--text3);text-align:right;margin-bottom:3px">MEILLEUR TEMPS</div>
+            <div class="run-best">28:14</div>
+            <div class="diff-dots" style="justify-content:flex-end;margin-top:4px"><span class="diff-dot" style="background:#4ADE80"></span><span class="diff-dot" style="background:#FACC15"></span><span class="diff-dot" style="background:#FF5B7F"></span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- SCREEN 3: COUNTDOWN -->
+<div class="screen" id="s-countdown">
+  <div class="screen-inner">
+    <div class="cd-header">
+      <div class="cd-back" onclick="goTo('s-home')">
+        <svg viewBox="0 0 24 24" fill="none" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+      </div>
+      <div style="text-align:center">
+        <div style="font-size:11px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--primary)">Prêt pour le défi ?</div>
+      </div>
+      <div class="notif-btn">
+        <svg viewBox="0 0 24 24" fill="none" stroke="var(--text2)" stroke-width="1.8" stroke-linecap="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+      </div>
+    </div>
+
+    <div class="cd-title-area">
+      <div class="cd-tag"><span class="tag tag-primary">Ghost Pro 👻</span></div>
+      <div class="cd-ghost-name">Canal Saint-Martin 5K</div>
+      <div class="cd-location">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13S3 17 3 10a9 9 0 0118 0z"/><circle cx="12" cy="10" r="3"/></svg>
+        Paris 10e
+      </div>
+    </div>
+
+    <div class="cd-stats">
+      <div class="cd-stat">
+        <div class="cd-stat-label">
+          <svg viewBox="0 0 24 24" fill="none" stroke-linecap="round"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>
+          Distance
+        </div>
+        <div class="cd-stat-val">5.0 km</div>
+      </div>
+      <div class="cd-stat">
+        <div class="cd-stat-label">
+          <svg viewBox="0 0 24 24" fill="none" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+          Meilleur
+        </div>
+        <div class="cd-stat-val" style="color:var(--primary)">20:47</div>
+      </div>
+      <div class="cd-stat">
+        <div class="cd-stat-label" style="justify-content:center">Difficulté</div>
+        <div class="diff-dots" style="justify-content:center;margin-top:4px;gap:4px">
+          <span class="diff-dot" style="background:#4ADE80;width:10px;height:10px"></span>
+          <span class="diff-dot" style="background:#FACC15;width:10px;height:10px"></span>
+          <span class="diff-dot" style="background:#FF5B7F;width:10px;height:10px"></span>
+        </div>
+      </div>
+    </div>
+
+    <div class="cd-haptic">
+      <svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round"><rect x="4" y="2" width="16" height="20" rx="2"/><line x1="8" y1="6" x2="8" y2="6"/><line x1="12" y1="6" x2="12" y2="6"/><line x1="16" y1="6" x2="16" y2="6"/><path d="M1 12s1-2 3 0M20 12s1-2 3 0"/></svg>
+      <div class="cd-haptic-info">
+        <div class="cd-haptic-title">Vibrations & Audio activés</div>
+        <div class="cd-haptic-sub">Tu seras guidé pendant toute la course.</div>
+      </div>
+      <div class="cd-haptic-check">
+        <svg viewBox="0 0 24 24" fill="none" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+      </div>
+    </div>
+
+    <div class="cd-circle-area">
+      <div class="cd-circle">
+        <svg viewBox="0 0 180 180" xmlns="http://www.w3.org/2000/svg">
+          <circle cx="90" cy="90" r="80" fill="none" stroke="rgba(255,91,127,0.1)" stroke-width="8"/>
+          <circle cx="90" cy="90" r="80" fill="none" stroke="url(#cdGrad)" stroke-width="8" stroke-dasharray="502" stroke-dashoffset="125" stroke-linecap="round" id="cdProgress"/>
+          <defs><linearGradient id="cdGrad" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#FF5B7F"/><stop offset="100%" stop-color="#FF9A5A"/></linearGradient></defs>
+        </svg>
+        <div class="cd-circle-num">
+          <div class="cd-num" id="cdNum">3</div>
+          <div class="cd-num-label">Départ dans</div>
+        </div>
+      </div>
+      <div class="cd-motivation" style="margin-top:24px">
+        <div class="cd-motivation-wave">
+          <span style="height:6px"></span><span style="height:10px"></span><span style="height:14px"></span><span style="height:10px"></span><span style="height:6px"></span>
+        </div>
+        Concentre-toi. Reste fort. <span>Bat ton ghost.</span>
+      </div>
+    </div>
+
+    <div class="cd-objective">
+      <svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round"><path d="M12 22C6.477 22 2 17.523 2 12S6.477 2 12 2s10 4.477 10 10-4.477 10-10 10z"/><path d="M12 18c-3.314 0-6-2.686-6-6s2.686-6 6-6 6 2.686 6 6-2.686 6-6 6z"/><circle cx="12" cy="12" r="2"/></svg>
+      <div>
+        <div class="cd-objective-title">Objectif du run</div>
+        <div class="cd-objective-val">Bats le temps de 20:47</div>
+        <div class="cd-objective-sub">Sois plus rapide que ton ghost.</div>
+      </div>
+    </div>
+
+    <div class="cd-pace">
+      <div class="cd-pace-left">
+        <div class="cd-pace-label">Plan de course</div>
+        <svg width="120" height="40" viewBox="0 0 120 40" fill="none">
+          <polyline points="0,32 15,28 25,30 40,18 55,22 70,16 85,20 100,10 120,14" stroke="#FF5B7F" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="2 1" opacity=".5"/>
+          <circle cx="0" cy="32" r="3" fill="#37D6FF"/>
+          <circle cx="120" cy="14" r="3" fill="#FF5B7F"/>
+        </svg>
+      </div>
+      <div class="cd-pace-right">
+        <div class="cd-pace-label" style="text-align:right">Allure cible</div>
+        <div style="font-size:22px;font-weight:700;font-family:'Space Mono',monospace;text-align:right;margin-top:4px">4:10<span style="font-size:13px;color:var(--text3);font-family:'Space Grotesk',sans-serif"> /km</span></div>
+        <div style="font-size:11px;color:var(--text3);text-align:right;margin-top:2px">Régulier</div>
+        <div class="cd-pace-bar" style="margin-top:6px"><div class="cd-pace-bar-fill"></div></div>
+      </div>
+    </div>
+
+    <div class="cd-btns">
+      <button class="btn-primary" onclick="goTo('s-live')" style="font-size:17px;letter-spacing:.5px">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+        C'EST PARTI !
+      </button>
+      <button class="btn-outline" onclick="goTo('s-home')">Annuler le départ</button>
+    </div>
+  </div>
+</div>
+
+<!-- SCREEN 4: LIVE RUN -->
+<div class="screen" id="s-live">
+  <div class="screen-inner" style="padding-bottom:20px">
+    <div class="live-header">
+      <div class="live-header-ghost">
+        <div class="live-ghost-avatar">👻</div>
+        <div>
+          <div class="live-ghost-name">Ghost Pro</div>
+          <div class="live-ghost-sub">Meilleur : 20:47</div>
+        </div>
+      </div>
+      <div class="live-header-route">
+        <div class="live-route-name">Canal Saint-Martin 5K</div>
+        <div class="live-route-tag">
+          <svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2z"/></svg>
+          OFFICIAL RUN
+        </div>
+      </div>
+      <div class="live-more" onclick="goTo('s-result')">
+        <svg viewBox="0 0 24 24" fill="none" stroke-linecap="round"><circle cx="12" cy="5" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="12" cy="19" r="1"/></svg>
+      </div>
+    </div>
+
+    <div class="live-top-cards">
+      <div class="live-time-card">
+        <div class="live-time-label">Temps écoulé</div>
+        <div class="live-time-val" id="liveTime">16:24</div>
+        <div class="live-time-pace" style="font-size:11px;color:var(--cyan);margin-top:3px">Allure moy.</div>
+        <div class="live-time-pace">4:08 /km</div>
+      </div>
+      <div class="live-vs-center">
+        <div class="live-delta" id="liveDelta">+12s</div>
+        <div class="live-delta-label" id="liveDeltaLabel">EN RETARD</div>
+      </div>
+      <div class="live-time-card ghost-card-live">
+        <div class="live-time-label" style="text-align:right">Temps ghost</div>
+        <div class="live-time-val" style="text-align:right;color:var(--text2)">16:12</div>
+        <div class="live-time-pace" style="text-align:right;font-size:11px;color:var(--text3);margin-top:
